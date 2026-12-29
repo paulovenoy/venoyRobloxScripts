@@ -30,8 +30,8 @@ local function make(class, properties, parent)
 end
 
 local window = make("Frame", {
-    Name = "Janela", Size = UDim2.fromOffset(290, 190),
-    Position = UDim2.new(0.5, -145, 0.5, -95),
+    Name = "Janela", Size = UDim2.fromOffset(320, 310),
+    Position = UDim2.new(0.5, -160, 0.5, -155),
     BackgroundColor3 = Color3.fromRGB(12, 22, 42), BorderSizePixel = 0,
 }, gui)
 corner(window, 12)
@@ -46,8 +46,8 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  AUTO 2X",
-    TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 15,
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY",
+    TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
 
@@ -79,14 +79,49 @@ make("TextLabel", {
     Font = Enum.Font.Gotham,
 }, window)
 
+local painelFarm = make("Frame", {
+    Name = "PainelAutoFarm", Position = UDim2.fromOffset(15, 141),
+    Size = UDim2.new(1, -30, 0, 120), BackgroundColor3 = Color3.fromRGB(17, 42, 75),
+    BorderSizePixel = 0, ClipsDescendants = true,
+}, window)
+corner(painelFarm, 8)
+local estadoFarm = make("TextLabel", {
+    Size = UDim2.new(1, -20, 1, 0), Position = UDim2.fromOffset(10, 0),
+    BackgroundTransparency = 1, Text = "Carregando Auto Farm original...",
+    TextColor3 = Color3.fromRGB(170, 200, 235), TextSize = 12,
+    Font = Enum.Font.Gotham,
+}, painelFarm)
+
 local reopen = make("TextButton", {
-    Name = "Reabrir", Size = UDim2.fromOffset(115, 42),
+    Name = "Reabrir", Size = UDim2.fromOffset(56, 56),
     Position = UDim2.new(0, 15, 0.5, -21),
     BackgroundColor3 = Color3.fromRGB(24, 110, 220), BorderSizePixel = 0,
-    Text = "✦  VENOY HUB", TextColor3 = Color3.new(1, 1, 1),
+    Text = "V", TextColor3 = Color3.new(1, 1, 1),
     TextSize = 12, Font = Enum.Font.GothamBold, Visible = false,
 }, gui)
-corner(reopen, 10)
+corner(reopen, 28)
+make("UIStroke", {Color = Color3.fromRGB(98, 178, 255), Thickness = 2}, reopen)
+
+-- Alguns executores permitem registrar um PNG local como imagem Roblox.
+-- Se nao permitirem, o botao continua utilizavel com a letra V.
+task.spawn(function()
+    local registerAsset = getcustomasset or getsynasset
+    if type(registerAsset) ~= "function" or type(writefile) ~= "function" then return end
+    local ok, asset = pcall(function()
+        local url = "https://raw.githubusercontent.com/paulovenoy/venoyRobloxScripts/main/assets/venoy-logo.png"
+        local data = game:HttpGet(url)
+        assert(type(data) == "string" and #data > 100, "Imagem vazia")
+        writefile("venoy-hub-logo.png", data)
+        return registerAsset("venoy-hub-logo.png")
+    end)
+    if ok and type(asset) == "string" and gui.Parent then
+        reopen.Text = ""
+        make("ImageLabel", {
+            Size = UDim2.new(1, -12, 1, -12), Position = UDim2.fromOffset(6, 6),
+            BackgroundTransparency = 1, Image = asset, ScaleType = Enum.ScaleType.Fit,
+        }, reopen)
+    end
+end)
 
 minimize.MouseButton1Click:Connect(function()
     window.Visible = false
@@ -141,52 +176,54 @@ local function visible(object)
     return current == playerGui
 end
 
--- Personaliza a janela do script original quando ela aparece.
--- Mantem os botoes e conexoes existentes; apenas altera a apresentacao.
-local function personalizarJanelaOriginal()
+-- Incorpora a janela original sem recriar o botao nem suas conexoes.
+local function integrarJanelaOriginal()
     local ok, coreGui = pcall(game.GetService, game, "CoreGui")
-    if not ok then return end
-
-    local function atualizar()
-        if not running then return end
-        for _, item in ipairs(coreGui:GetDescendants()) do
-            if item:IsA("TextLabel") and item.Text:lower():find("2cep | tacb", 1, true) then
-                local titulo = item
-                local base = titulo.Parent and titulo.Parent.Parent
-                if base and base:IsA("GuiObject") then
-                    titulo.Text = "VENOY HUB | TAME A CAT BOY"
-                    titulo.TextColor3 = Color3.fromRGB(235, 246, 255)
-                    titulo.Font = Enum.Font.GothamBold
-                    titulo.TextScaled = true
-                    for _, elemento in ipairs(base:GetDescendants()) do
-                        if elemento:IsA("TextButton") then
-                            elemento.BackgroundColor3 = Color3.fromRGB(27, 96, 181)
-                            elemento.TextColor3 = Color3.fromRGB(255, 255, 255)
-                            elemento.Font = Enum.Font.GothamBold
-                        elseif elemento:IsA("TextLabel") then
-                            elemento.TextColor3 = Color3.fromRGB(232, 243, 255)
-                        elseif elemento:IsA("Frame") or elemento:IsA("ScrollingFrame") then
-                            elemento.BackgroundColor3 = Color3.fromRGB(17, 42, 75)
+    if not ok then
+        estadoFarm.Text = "Auto Farm: CoreGui indisponivel"
+        return
+    end
+    while running do
+        local success, err = pcall(function()
+            for _, item in ipairs(coreGui:GetDescendants()) do
+                if item:IsA("TextLabel") and item.Text:lower():find("2cep | tacb", 1, true) then
+                    local base = item.Parent and item.Parent.Parent
+                    if base and base:IsA("GuiObject") then
+                        item.Text = "AUTO FARM"
+                        item.TextColor3 = Color3.fromRGB(235, 246, 255)
+                        item.Font = Enum.Font.GothamBold
+                        for _, elemento in ipairs(base:GetDescendants()) do
+                            if elemento:IsA("TextButton") then
+                                elemento.BackgroundColor3 = Color3.fromRGB(27, 96, 181)
+                                elemento.TextColor3 = Color3.fromRGB(255, 255, 255)
+                                elemento.Font = Enum.Font.GothamBold
+                            elseif elemento:IsA("TextLabel") then
+                                elemento.TextColor3 = Color3.fromRGB(232, 243, 255)
+                            elseif elemento:IsA("Frame") or elemento:IsA("ScrollingFrame") then
+                                elemento.BackgroundColor3 = Color3.fromRGB(17, 42, 75)
+                            end
                         end
+                        base.BackgroundColor3 = Color3.fromRGB(17, 42, 75)
+                        base.AnchorPoint = Vector2.new(0, 0)
+                        base.Position = UDim2.fromOffset(0, 0)
+                        base.Size = UDim2.fromScale(1, 1)
+                        base.Parent = painelFarm
+                        estadoFarm.Visible = false
+                        return
                     end
-                    base.BackgroundColor3 = Color3.fromRGB(10, 24, 45)
                 end
             end
-        end
-    end
-
-    -- A interface original pode demorar a ser criada ou ser recriada depois.
-    while running do
-        local sucesso, erro = pcall(atualizar)
-        if not sucesso then
-            warn("[Venoy Hub] Nao foi possivel personalizar a janela original:", erro)
+        end)
+        if not success then
+            estadoFarm.Text = "Auto Farm: falha ao integrar; veja o console"
+            warn("[Venoy Hub] Falha ao integrar o Auto Farm:", err)
             return
         end
-        task.wait(2)
+        task.wait(1)
     end
 end
 
-task.spawn(personalizarJanelaOriginal)
+task.spawn(integrarJanelaOriginal)
 
 -- Carrega o script externo original; seu codigo e ofuscado.
 task.spawn(function()

@@ -17,7 +17,8 @@ Scripts para Roblox com interfaces práticas, feitos para deixar as experiência
 Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos de bônus quando aparecem na tela.
 
 - Ligue ou desligue o Auto 2x pela interface.
-- Minimize a janela e use o botão flutuante **VENOY HUB** para reabri-la.
+- O painel reúne o Auto 2x e a janela do Auto Farm original.
+- Minimize a janela e use o botão flutuante com o logotipo Venoy para reabri-la; quando o ambiente não suporta imagens locais, o botão mostra a letra **V**.
 - Arraste a janela pela barra superior para mudar sua posição.
 - O Auto 2x continua ativo enquanto a janela estiver minimizada, se estiver ligado.
 - O script também carrega o [script original de 2cep](https://github.com/2cep/rndm-shit/blob/main/TameACatBoy.txt) em paralelo.
@@ -34,7 +35,7 @@ loadstring(game:HttpGet("https://raw.githubusercontent.com/paulovenoy/venoyRoblo
 
 A interface abre com o Auto 2x ligado. Clique no botão de estado para pausá-lo; use **—** para minimizar e **VENOY HUB** para abrir a janela novamente.
 
-O funcionamento depende dos recursos disponíveis no ambiente e da interface atual do jogo. O script original é obtido de uma fonte externa e seu código está ofuscado.
+A integração do Auto Farm depende do acesso à interface original em `CoreGui`. O logotipo flutuante usa `writefile` e `getcustomasset` (ou `getsynasset`), quando disponíveis. O funcionamento depende dos recursos disponíveis no ambiente e da interface atual do jogo. O script original é obtido de uma fonte externa e seu código está ofuscado.
 
 ## Sobre
 
