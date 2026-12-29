@@ -17,7 +17,9 @@ Scripts para Roblox com interfaces práticas, feitos para deixar as experiência
 Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos de bônus quando aparecem na tela.
 
 - Ligue ou desligue o Auto 2x pela interface.
-- Use Fly com controles para subir e descer, e Speed com velocidade 32.
+- Navegue por abas para acessar recursos, movimento, códigos e a área social.
+- Use Fly com controles para subir e descer, pulo infinito e Speed com velocidade 32.
+- Solicite emotes de acenar e dançar ou escreva uma mensagem para enviar ao chat geral ao clicar no botão. A disponibilidade e a visibilidade dependem do jogo e do servidor.
 - Experimente invisibilidade e tamanho gigante locais, quando o avatar permitir.
 - Copie os códigos `C4TB0Y` e `POWER2XD` para testar no jogo; a validade não foi confirmada.
 - Teleporte-se para a malhação ou a loja da sua área usando os pontos locais encontrados no jogo.

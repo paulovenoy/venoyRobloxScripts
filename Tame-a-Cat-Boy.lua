@@ -30,8 +30,8 @@ local function make(class, properties, parent)
 end
 
 local window = make("Frame", {
-    Name = "Janela", Size = UDim2.fromOffset(340, 440),
-    Position = UDim2.new(0.5, -170, 0.5, -220),
+    Name = "Janela", Size = UDim2.fromOffset(370, 480),
+    Position = UDim2.new(0.5, -185, 0.5, -240),
     BackgroundColor3 = Color3.fromRGB(12, 22, 42), BorderSizePixel = 0,
 }, gui)
 corner(window, 12)
@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v5",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v6",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -192,12 +192,48 @@ local running = true
 
 -- Conteudo rolavel para manter todos os controles acessiveis em telas menores.
 local conteudo = make("ScrollingFrame", {
-    Name = "Conteudo", Position = UDim2.fromOffset(0, 49),
-    Size = UDim2.new(1, 0, 1, -95), BackgroundTransparency = 1,
+    Name = "Conteudo", Position = UDim2.fromOffset(0, 87),
+    Size = UDim2.new(1, 0, 1, -133), BackgroundTransparency = 1,
     BorderSizePixel = 0, ScrollBarThickness = 4,
     ScrollBarImageColor3 = Color3.fromRGB(71, 156, 255),
     CanvasSize = UDim2.fromOffset(0, 880),
 }, window)
+-- Navegacao entre secoes sem esconder os controles em telas menores.
+local nav = make("Frame", {
+    Position = UDim2.fromOffset(12, 52), Size = UDim2.new(1, -24, 0, 30),
+    BackgroundColor3 = Color3.fromRGB(13, 35, 63), BorderSizePixel = 0,
+}, window)
+corner(nav, 8)
+local abas = {
+    {"INICIO", 0}, {"PLAYER", 303}, {"CODIGOS", 580}, {"SOCIAL", 775},
+}
+local navButtons = {}
+for i, info in ipairs(abas) do
+    local b = make("TextButton", {
+        Position = UDim2.new((i - 1) / #abas, 2, 0, 2),
+        Size = UDim2.new(1 / #abas, -4, 1, -4), BorderSizePixel = 0,
+        BackgroundColor3 = i == 1 and Color3.fromRGB(31, 110, 211) or Color3.fromRGB(13, 35, 63),
+        Text = info[1], TextColor3 = Color3.fromRGB(228, 242, 255),
+        Font = Enum.Font.GothamBold, TextSize = 10,
+    }, nav)
+    corner(b, 6)
+    table.insert(navButtons, b)
+    b.MouseButton1Click:Connect(function()
+        local maxY = math.max(0, conteudo.AbsoluteCanvasSize.Y - conteudo.AbsoluteSize.Y)
+        conteudo.CanvasPosition = Vector2.new(0, math.min(info[2], maxY))
+        for j, button in ipairs(navButtons) do
+            button.BackgroundColor3 = j == i and Color3.fromRGB(31, 110, 211) or Color3.fromRGB(13, 35, 63)
+        end
+    end)
+end
+
+-- Tons Venoy e bordas discretas no cabecalho e nos controles principais.
+make("UIGradient", {Color = ColorSequence.new(Color3.fromRGB(18, 65, 122), Color3.fromRGB(20, 42, 78)), Rotation = 0}, header)
+for _, b in ipairs({toggle, tpTreino, tpLoja}) do
+    make("UIStroke", {Color = Color3.fromRGB(49, 131, 222), Transparency = 0.5, Thickness = 1}, b)
+end
+make("UIStroke", {Color = Color3.fromRGB(49, 131, 222), Transparency = 0.6, Thickness = 1}, painelFarm)
+
 descricao.Parent = conteudo
 descricao.Position = UDim2.fromOffset(15, 4)
 toggle.Parent = conteudo
@@ -244,7 +280,69 @@ make("TextLabel", {
     Text = "Codigos sem confirmacao. Resgate no menu do jogo. Invisibilidade e tamanho sao locais e podem nao aparecer para outros jogadores.",
     TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
 }, conteudo)
-conteudo.CanvasSize = UDim2.fromOffset(0, 770)
+secao("SOCIAL - ACOES VISIVEIS SE O JOGO PERMITIR", 775)
+local waveBtn = controle("EMOTE: ACENAR", 804)
+local danceBtn = controle("EMOTE: DANCAR", 845)
+local jumpBtn = controle("PULO INFINITO: DESLIGADO", 886)
+local chatField = make("TextBox", {
+    Position = UDim2.fromOffset(15, 930), Size = UDim2.new(1, -30, 0, 40),
+    BackgroundColor3 = Color3.fromRGB(18, 43, 73), BorderSizePixel = 0,
+    Text = "", PlaceholderText = "Digite sua mensagem para o chat", ClearTextOnFocus = false,
+    TextColor3 = Color3.fromRGB(240, 248, 255), PlaceholderColor3 = Color3.fromRGB(146, 175, 205),
+    TextSize = 12, Font = Enum.Font.Gotham,
+}, conteudo)
+corner(chatField, 8)
+local sendBtn = controle("ENVIAR MENSAGEM AO CHAT", 975)
+local socialStatus = make("TextLabel", {
+    Position = UDim2.fromOffset(15, 1016), Size = UDim2.new(1, -30, 0, 45),
+    BackgroundTransparency = 1, TextWrapped = true, TextSize = 10,
+    Text = "Emotes e movimento dependem das regras do servidor. Chat envia somente ao clicar.",
+    TextColor3 = Color3.fromRGB(166, 197, 228), Font = Enum.Font.Gotham,
+}, conteudo)
+conteudo.CanvasSize = UDim2.fromOffset(0, 1070)
+
+local infJump = false
+jumpBtn.MouseButton1Click:Connect(function()
+    infJump = not infJump
+    jumpBtn.Text = infJump and "PULO INFINITO: LIGADO" or "PULO INFINITO: DESLIGADO"
+end)
+local jumpListener = UIS.JumpRequest:Connect(function()
+    if not infJump then return end
+    local char = Players.LocalPlayer.Character
+    local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+    if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
+end)
+gui.Destroying:Connect(function() jumpListener:Disconnect() end)
+
+local function playEmote(name)
+    local char = Players.LocalPlayer.Character
+    local humanoid = char and char:FindFirstChildOfClass("Humanoid")
+    if not humanoid then socialStatus.Text = "Personagem indisponivel."; return end
+    local ok, result = pcall(function() return humanoid:PlayEmote(name) end)
+    socialStatus.Text = ok and result and ("Emote solicitado: " .. name) or "Emote indisponivel neste personagem ou jogo."
+end
+waveBtn.MouseButton1Click:Connect(function() playEmote("wave") end)
+danceBtn.MouseButton1Click:Connect(function() playEmote("dance") end)
+sendBtn.MouseButton1Click:Connect(function()
+    local message = chatField.Text:match("^%s*(.-)%s*$")
+    if message == "" then socialStatus.Text = "Digite uma mensagem primeiro."; return end
+    sendBtn.Active = false
+    local ok, err = pcall(function()
+        local chat = game:GetService("TextChatService")
+        local channels = chat:FindFirstChild("TextChannels")
+        local channel = channels and channels:FindFirstChild("RBXGeneral")
+        assert(channel and channel:IsA("TextChannel"), "Chat geral indisponivel")
+        channel:SendAsync(message)
+    end)
+    sendBtn.Active = true
+    if ok then
+        chatField.Text = ""
+        socialStatus.Text = "Mensagem enviada ao canal geral."
+    else
+        socialStatus.Text = "Nao foi possivel enviar pelo chat geral."
+        warn("[Venoy Hub] Chat:", err)
+    end
+end)
 
 local function copiarCodigo(botao, codigo)
     local ok = type(setclipboard) == "function" and pcall(setclipboard, codigo)
