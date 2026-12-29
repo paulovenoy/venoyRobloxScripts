@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v3",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -177,6 +177,8 @@ local function visible(object)
 end
 
 -- Incorpora a janela original sem recriar o botao nem suas conexoes.
+local originalIntegrado = false
+local originalEncontrado = false
 local function integrarJanelaOriginal()
     local ok, coreGui = pcall(game.GetService, game, "CoreGui")
     if not ok then
@@ -186,9 +188,12 @@ local function integrarJanelaOriginal()
     while running do
         local success, err = pcall(function()
             for _, item in ipairs(coreGui:GetDescendants()) do
-                if item:IsA("TextLabel") and item.Text:lower():find("2cep | tacb", 1, true) then
+                local titulo = item:IsA("TextLabel") and item.Text:lower() or ""
+                if titulo:find("2cep | tacb", 1, true)
+                    or titulo:find("venoy hub | tame a cat boy", 1, true) then
                     local base = item.Parent and item.Parent.Parent
                     if base and base:IsA("GuiObject") then
+                        originalEncontrado = true
                         item.Text = "AUTO FARM"
                         item.TextColor3 = Color3.fromRGB(235, 246, 255)
                         item.Font = Enum.Font.GothamBold
@@ -209,6 +214,7 @@ local function integrarJanelaOriginal()
                         base.Size = UDim2.fromScale(1, 1)
                         base.Parent = painelFarm
                         estadoFarm.Visible = false
+                        originalIntegrado = true
                         return
                     end
                 end
@@ -227,10 +233,32 @@ task.spawn(integrarJanelaOriginal)
 
 -- Carrega o script externo original; seu codigo e ofuscado.
 task.spawn(function()
+    -- Primeiro aproveita uma janela original ja aberta na sessao.
+    task.wait(2)
+    if not running or originalIntegrado or originalEncontrado then return end
     local ok, err = pcall(function()
         loadstring(game:HttpGet("https://raw.githubusercontent.com/2cep/rndm-shit/refs/heads/main/TameACatBoy.txt"))()
     end)
-    if not ok then warn("[Venoy Hub] Erro no script original:", err) end
+    if not ok then
+        warn("[Venoy Hub] Erro no script original:", err)
+        if estadoFarm.Parent then estadoFarm.Text = "Erro ao carregar Auto Farm original" end
+    end
+end)
+
+task.spawn(function()
+    local starterGui = game:GetService("StarterGui")
+    for _ = 1, 10 do
+        if not running then return end
+        local ok = pcall(function()
+            starterGui:SetCore("SendNotification", {
+                Title = "Venoy Hub",
+                Text = "Agradecemos por usar nosso script! @venoystudio | @paulovenoy",
+                Duration = 8,
+            })
+        end)
+        if ok then return end
+        task.wait(1)
+    end
 end)
 
 task.spawn(function()
