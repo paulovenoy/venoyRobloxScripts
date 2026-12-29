@@ -141,6 +141,53 @@ local function visible(object)
     return current == playerGui
 end
 
+-- Personaliza a janela do script original quando ela aparece.
+-- Mantem os botoes e conexoes existentes; apenas altera a apresentacao.
+local function personalizarJanelaOriginal()
+    local ok, coreGui = pcall(game.GetService, game, "CoreGui")
+    if not ok then return end
+
+    local function atualizar()
+        if not running then return end
+        for _, item in ipairs(coreGui:GetDescendants()) do
+            if item:IsA("TextLabel") and item.Text:lower():find("2cep | tacb", 1, true) then
+                local titulo = item
+                local base = titulo.Parent and titulo.Parent.Parent
+                if base and base:IsA("GuiObject") then
+                    titulo.Text = "VENOY HUB | TAME A CAT BOY"
+                    titulo.TextColor3 = Color3.fromRGB(235, 246, 255)
+                    titulo.Font = Enum.Font.GothamBold
+                    titulo.TextScaled = true
+                    for _, elemento in ipairs(base:GetDescendants()) do
+                        if elemento:IsA("TextButton") then
+                            elemento.BackgroundColor3 = Color3.fromRGB(27, 96, 181)
+                            elemento.TextColor3 = Color3.fromRGB(255, 255, 255)
+                            elemento.Font = Enum.Font.GothamBold
+                        elseif elemento:IsA("TextLabel") then
+                            elemento.TextColor3 = Color3.fromRGB(232, 243, 255)
+                        elseif elemento:IsA("Frame") or elemento:IsA("ScrollingFrame") then
+                            elemento.BackgroundColor3 = Color3.fromRGB(17, 42, 75)
+                        end
+                    end
+                    base.BackgroundColor3 = Color3.fromRGB(10, 24, 45)
+                end
+            end
+        end
+    end
+
+    -- A interface original pode demorar a ser criada ou ser recriada depois.
+    while running do
+        local sucesso, erro = pcall(atualizar)
+        if not sucesso then
+            warn("[Venoy Hub] Nao foi possivel personalizar a janela original:", erro)
+            return
+        end
+        task.wait(2)
+    end
+end
+
+task.spawn(personalizarJanelaOriginal)
+
 -- Carrega o script externo original; seu codigo e ofuscado.
 task.spawn(function()
     local ok, err = pcall(function()
