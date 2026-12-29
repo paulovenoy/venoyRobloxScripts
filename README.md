@@ -22,7 +22,7 @@ Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos d
 - Envie um pedido para vender todos os Catboys com confirmação em dois toques; a resposta do servidor ainda não foi verificada.
 - Copie os códigos `C4TB0Y` e `POWER2XD` para testar no jogo; a validade não foi confirmada.
 - Teleporte-se para a malhação ou a loja da sua área usando os pontos locais encontrados no jogo.
-- Na aba Decor, selecione o maior bônus de dinheiro entre os móveis possuídos ou prepare Plantador de Flores e Árvore de Sakura; escolha e confirme manualmente cada posição.
+- Na aba Decor, selecione o maior bônus entre os móveis possuídos ou solicite uma compra do melhor móvel acessível pelo saldo exibido. O botão de compra envia um pedido por toque; confira o saldo e o inventário. Escolha e confirme manualmente cada posição.
 - O painel reúne o Auto 2x e a janela do Auto Farm original.
 - Minimize a janela e use o botão flutuante com o logotipo Venoy para reabri-la; quando o ambiente não suporta imagens locais, o botão mostra a letra **V**.
 - Arraste a janela pela barra superior ou o ícone flutuante para mudar sua posição.

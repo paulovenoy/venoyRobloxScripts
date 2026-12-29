@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v9",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v10",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -365,15 +365,16 @@ gui.Destroying:Connect(function() jumpListener:Disconnect() end)
 -- O jogador continua escolhendo e confirmando a posicao de cada movel.
 secao("DECORACAO - SELECIONE O MOVEL", 755)
 local decorMelhor = controle("PREPARAR MELHOR MOVEL QUE POSSUO", 782)
-local decorPlantador = controle("PREPARAR PLANTADOR (+7,8%)", 823)
-local decorSakura = controle("PREPARAR SAKURA (+7%)", 864)
+local decorComprar = controle("COMPRAR MELHOR QUE CAIBA NO SALDO", 823)
+local decorPlantador = controle("PREPARAR PLANTADOR (+7,8%)", 864)
+local decorSakura = controle("PREPARAR SAKURA (+7%)", 905)
 local decorInfo = make("TextLabel", {
-    Position = UDim2.fromOffset(15, 907), Size = UDim2.new(1, -30, 0, 65),
+    Position = UDim2.fromOffset(15, 948), Size = UDim2.new(1, -30, 0, 65),
     BackgroundTransparency = 1, TextWrapped = true, TextSize = 11,
     Text = "Abra DECORAR > MOVEIS primeiro. O atalho prepara o item; escolha e confirme a posicao no jogo.",
     TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
 }, conteudo)
-conteudo.CanvasSize = UDim2.fromOffset(0, 985)
+conteudo.CanvasSize = UDim2.fromOffset(0, 1025)
 
 local function visivelNaTela(objeto)
     local atual = objeto
@@ -385,14 +386,15 @@ local function visivelNaTela(objeto)
     return atual == playerGui
 end
 
-local function prepararDecoracao(nomeInterno)
+local function prepararDecoracao(nomeInterno, acao)
+    acao = acao or "Place"
     local decor = playerGui:FindFirstChild("Decor")
     local menu = decor and decor:FindFirstChild("Menu")
     local body = menu and menu:FindFirstChild("Body")
     local lista = body and body:FindFirstChild("List")
     local item = lista and lista:FindFirstChild(nomeInterno)
     local inner = item and item:FindFirstChild("Inner")
-    local place = inner and inner:FindFirstChild("Place")
+    local place = inner and inner:FindFirstChild(acao)
     if not lista or not item or not place or not place:IsA("GuiButton") then
         decorInfo.Text = "Item nao encontrado. Abra DECORAR > MOVEIS e tente novamente."
         return
@@ -413,6 +415,13 @@ local function prepararDecoracao(nomeInterno)
     end
     local pos, size = place.AbsolutePosition, place.AbsoluteSize
     local x, y = pos.X + size.X / 2, pos.Y + size.Y / 2
+    if lista:IsA("ScrollingFrame") then
+        local origin, bounds = lista.AbsolutePosition, lista.AbsoluteWindowSize
+        if x < origin.X or x > origin.X + bounds.X or y < origin.Y or y > origin.Y + bounds.Y then
+            decorInfo.Text = "Botao fora da area visivel; role ate o item e tente novamente."
+            return
+        end
+    end
     local tela = place:FindFirstAncestorOfClass("ScreenGui")
     if tela and not tela.IgnoreGuiInset then
         local inset = GuiService:GetGuiInset()
@@ -428,12 +437,83 @@ local function prepararDecoracao(nomeInterno)
     end)
     if window.Parent then window.Visible = wasVisible end
     if ok then
-        decorInfo.Text = "Clique enviado. Escolha a posicao e confirme no modo de construcao."
+        decorInfo.Text = acao == "Buy" and "Pedido de compra enviado. Confira o saldo e o inventario."
+            or "Clique enviado. Escolha a posicao e confirme no modo de construcao."
     else
         decorInfo.Text = "Nao foi possivel clicar. Tente selecionar o item no menu do jogo."
         warn("[Venoy Hub] Decoracao:", err)
     end
 end
+
+-- Compara as abreviacoes encontradas no menu. Se houver unidade desconhecida,
+-- nao faz compra, evitando tomar uma decisao com saldo mal interpretado.
+local ordens = {
+    [""] = 0, k = 1, m = 2, b = 3, t = 4, qa = 5, qi = 6,
+    sx = 7, sp = 8, oc = 9, no = 10, dc = 11, ud = 12,
+    dd = 13, td = 14, qad = 15, qid = 16, sxd = 17,
+    spd = 18, ocd = 19, nod = 20, vg = 21, uvg = 22, dvg = 23,
+}
+local function lerMoeda(texto)
+    if type(texto) ~= "string" then return nil end
+    local numero, unidade = texto:match("%$%s*([%d%.,]+)%s*([%a]*)")
+    if not numero then return nil end
+    unidade = unidade:lower()
+    local ordem = ordens[unidade]
+    numero = tonumber((numero:gsub(",", ".")))
+    if not ordem or not numero then return nil end
+    return {valor = numero, ordem = ordem}
+end
+local function cabeNoSaldo(preco, saldo)
+    if preco.ordem < saldo.ordem then return true end
+    if preco.ordem > saldo.ordem then return false end
+    -- O texto do saldo pode estar arredondado: exige pequena margem.
+    return preco.valor <= saldo.valor * 0.98
+end
+
+local compraEmAndamento = false
+decorComprar.MouseButton1Click:Connect(function()
+    if compraEmAndamento then return end
+    local stats = playerGui:FindFirstChild("StatsGui")
+    local container = stats and stats:FindFirstChild("Container")
+    local display = container and container:FindFirstChild("MoneyDisplay")
+    local valor = display and display:FindFirstChild("ValueLabel")
+    local saldo = valor and valor:IsA("TextLabel") and lerMoeda(valor.Text)
+    local decor = playerGui:FindFirstChild("Decor")
+    local menu = decor and decor:FindFirstChild("Menu")
+    local body = menu and menu:FindFirstChild("Body")
+    local lista = body and body:FindFirstChild("List")
+    if not saldo then decorInfo.Text = "Saldo nao reconhecido; nenhuma compra foi feita."; return end
+    if not lista or not visivelNaTela(lista) then
+        decorInfo.Text = "Abra DECORAR > MOVEIS antes de comprar."; return
+    end
+    local melhorNome, melhorBonus, precoTexto = nil, -1, nil
+    for _, item in ipairs(lista:GetChildren()) do
+        local inner = item:FindFirstChild("Inner")
+        local buy = inner and inner:FindFirstChild("Buy")
+        local tag = inner and inner:FindFirstChild("BonusTag", true)
+        local price = buy and buy:FindFirstChild("Price")
+        local priceLabel = price and price:FindFirstChild("Face")
+        if buy and buy:IsA("GuiButton") and buy.Visible
+            and tag and tag:IsA("TextLabel") and priceLabel and priceLabel:IsA("TextLabel") then
+            local text = tag.Text:lower():gsub(",", ".")
+            local bonus = tonumber(text:match("%+%s*([%d%.]+)%%"))
+            local preco = lerMoeda(priceLabel.Text)
+            if preco and bonus and (text:find("money", 1, true) or text:find("dinheiro", 1, true))
+                and cabeNoSaldo(preco, saldo) and bonus > melhorBonus then
+                melhorNome, melhorBonus, precoTexto = item.Name, bonus, priceLabel.Text
+            end
+        end
+    end
+    if not melhorNome then decorInfo.Text = "Nenhum preco acessivel reconhecido; nenhuma compra foi feita."; return end
+    decorInfo.Text = "Comprando " .. melhorNome .. " por " .. precoTexto .. "."
+    compraEmAndamento = true
+    local ok, erro = pcall(prepararDecoracao, melhorNome, "Buy")
+    compraEmAndamento = false
+    if not ok then
+        decorInfo.Text = "Falha ao enviar compra; confira o inventario."
+        warn("[Venoy Hub] Compra:", erro)
+    end
+end)
 
 decorMelhor.MouseButton1Click:Connect(function()
     local decor = playerGui:FindFirstChild("Decor")
