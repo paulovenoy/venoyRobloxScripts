@@ -17,15 +17,14 @@ Scripts para Roblox com interfaces práticas, feitos para deixar as experiência
 Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos de bônus quando aparecem na tela.
 
 - Ligue ou desligue o Auto 2x pela interface.
-- Navegue por abas para acessar recursos, movimento, códigos e a área social.
+- Navegue por abas para acessar recursos, movimento e códigos.
 - Use Fly com controles para subir e descer, pulo infinito e Speed com velocidade 32.
-- Solicite emotes de acenar e dançar ou escreva uma mensagem para enviar ao chat geral ao clicar no botão. A disponibilidade e a visibilidade dependem do jogo e do servidor.
-- Experimente invisibilidade e tamanho gigante locais, quando o avatar permitir.
+- Envie um pedido para vender todos os Catboys com confirmação em dois toques; a resposta do servidor ainda não foi verificada.
 - Copie os códigos `C4TB0Y` e `POWER2XD` para testar no jogo; a validade não foi confirmada.
 - Teleporte-se para a malhação ou a loja da sua área usando os pontos locais encontrados no jogo.
 - O painel reúne o Auto 2x e a janela do Auto Farm original.
 - Minimize a janela e use o botão flutuante com o logotipo Venoy para reabri-la; quando o ambiente não suporta imagens locais, o botão mostra a letra **V**.
-- Arraste a janela pela barra superior para mudar sua posição.
+- Arraste a janela pela barra superior ou o ícone flutuante para mudar sua posição.
 - O Auto 2x continua ativo enquanto a janela estiver minimizada, se estiver ligado.
 - O script também carrega o [script original de 2cep](https://github.com/2cep/rndm-shit/blob/main/TameACatBoy.txt) em paralelo.
 
@@ -47,7 +46,7 @@ Dentro da experiência **Tame a Cat Boy**, execute o código abaixo em um ambien
 loadstring(game:HttpGet("https://raw.githubusercontent.com/paulovenoy/venoyRobloxScripts/main/Tame-a-Cat-Boy.lua"))()
 ```
 
-A interface rolável abre com o Auto 2x ligado. No Fly, use os botões para subir ou descer; no teclado, use Espaço e Ctrl esquerdo. Os efeitos de invisibilidade e tamanho são alterações locais, e o servidor pode rejeitar alterações de movimento. Clique no botão de estado para pausá-lo; use **—** para minimizar e **VENOY HUB** para abrir a janela novamente.
+A interface rolável abre com o Auto 2x ligado. No Fly, use os botões para subir ou descer; no teclado, use Espaço e Ctrl esquerdo. O servidor pode rejeitar alterações de movimento. Clique no botão de estado para pausá-lo; use **—** para minimizar e **VENOY HUB** para abrir a janela novamente.
 
 A integração do Auto Farm depende do acesso à interface original em `CoreGui`. O logotipo flutuante usa `writefile` e `getcustomasset` (ou `getsynasset`), quando disponíveis. O funcionamento depende dos recursos disponíveis no ambiente e da interface atual do jogo. O script original é obtido de uma fonte externa e seu código está ofuscado.
 

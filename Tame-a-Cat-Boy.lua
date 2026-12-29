@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v6",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v7",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -182,7 +182,37 @@ minimize.MouseButton1Click:Connect(function()
     window.Visible = false
     reopen.Visible = true
 end)
+-- Toque abre; arrastar move o icone sem abrir o painel.
+local iconDragging, iconMoved, iconStart, iconPosition = false, false, nil, nil
+local iconMoveInput
+reopen.InputBegan:Connect(function(input)
+    if input.UserInputType ~= Enum.UserInputType.MouseButton1
+        and input.UserInputType ~= Enum.UserInputType.Touch then return end
+    iconDragging = true; iconMoved = false
+    iconStart = input.Position; iconPosition = reopen.Position
+    input.Changed:Connect(function()
+        if input.UserInputState == Enum.UserInputState.End then
+            iconDragging = false
+            task.delay(0.25, function() iconMoved = false end)
+        end
+    end)
+end)
+reopen.InputChanged:Connect(function(input)
+    if input.UserInputType == Enum.UserInputType.MouseMovement
+        or input.UserInputType == Enum.UserInputType.Touch then iconMoveInput = input end
+end)
+local iconConnection = UIS.InputChanged:Connect(function(input)
+    if not iconDragging or input ~= iconMoveInput then return end
+    local delta = input.Position - iconStart
+    if delta.Magnitude > 5 then iconMoved = true end
+    if iconMoved then
+        reopen.Position = UDim2.new(iconPosition.X.Scale, iconPosition.X.Offset + delta.X,
+            iconPosition.Y.Scale, iconPosition.Y.Offset + delta.Y)
+    end
+end)
+gui.Destroying:Connect(function() iconConnection:Disconnect() end)
 reopen.MouseButton1Click:Connect(function()
+    if iconMoved then return end
     reopen.Visible = false
     window.Visible = true
 end)
@@ -205,7 +235,7 @@ local nav = make("Frame", {
 }, window)
 corner(nav, 8)
 local abas = {
-    {"INICIO", 0}, {"PLAYER", 303}, {"CODIGOS", 580}, {"SOCIAL", 775},
+    {"INICIO", 0}, {"PLAYER", 345}, {"CODIGOS", 585},
 }
 local navButtons = {}
 for i, info in ipairs(abas) do
@@ -264,42 +294,59 @@ local function controle(texto, y)
     return b
 end
 
-secao("MOVIMENTACAO E VISUAL", 303)
-local flyBtn = controle("FLY: DESLIGADO", 330)
-local subir = controle("SEGURE PARA SUBIR", 371)
-local descer = controle("SEGURE PARA DESCER", 412)
-local speedBtn = controle("SPEED: DESLIGADO (32)", 453)
-local invisBtn = controle("INVISIVEL LOCAL: DESLIGADO", 494)
-local giantBtn = controle("GIGANTE LOCAL: DESLIGADO", 535)
-secao("CODIGOS PARA TESTAR", 580)
-local code1 = controle("COPIAR C4TB0Y", 607)
-local code2 = controle("COPIAR POWER2XD", 648)
+local sellBtn = controle("VENDER TODOS OS CATBOYS", 303)
+local sellPending, sellBusy = false, false
+sellBtn.MouseButton1Click:Connect(function()
+    if sellBusy then return end
+    if not sellPending then
+        sellPending = true
+        sellBtn.Text = "CONFIRMAR VENDA DE TODOS?"
+        task.delay(5, function()
+            if sellPending then
+                sellPending = false
+                if sellBtn.Parent then sellBtn.Text = "VENDER TODOS OS CATBOYS" end
+            end
+        end)
+        return
+    end
+    sellPending = false; sellBusy = true
+    sellBtn.Text = "ENVIANDO PEDIDO..."
+    local remotes = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
+    local remote = remotes and remotes:FindFirstChild("Plot_SellAll")
+    if not remote or not remote:IsA("RemoteFunction") then
+        sellBtn.Text = "VENDA INDISPONIVEL"
+    else
+        local ok, result = pcall(function() return remote:InvokeServer() end)
+        if not ok or result == false then
+            sellBtn.Text = "VENDA NAO CONFIRMADA"
+            if not ok then warn("[Venoy Hub] Falha ao solicitar venda:", result) end
+        else
+            -- O formato de resposta ainda nao foi verificado no jogo.
+            sellBtn.Text = "PEDIDO ENVIADO - CONFIRA NO JOGO"
+        end
+    end
+    sellBusy = false
+    task.delay(3, function()
+        if sellBtn.Parent and not sellPending and not sellBusy then sellBtn.Text = "VENDER TODOS OS CATBOYS" end
+    end)
+end)
+
+secao("MOVIMENTACAO", 345)
+local flyBtn = controle("FLY: DESLIGADO", 372)
+local subir = controle("SEGURE PARA SUBIR", 413)
+local descer = controle("SEGURE PARA DESCER", 454)
+local speedBtn = controle("SPEED: DESLIGADO (32)", 495)
+local jumpBtn = controle("PULO INFINITO: DESLIGADO", 536)
+secao("CODIGOS PARA TESTAR", 585)
+local code1 = controle("COPIAR C4TB0Y", 612)
+local code2 = controle("COPIAR POWER2XD", 653)
 make("TextLabel", {
-    Position = UDim2.fromOffset(15, 690), Size = UDim2.new(1, -30, 0, 70),
+    Position = UDim2.fromOffset(15, 695), Size = UDim2.new(1, -30, 0, 50),
     BackgroundTransparency = 1, TextWrapped = true, TextSize = 11,
-    Text = "Codigos sem confirmacao. Resgate no menu do jogo. Invisibilidade e tamanho sao locais e podem nao aparecer para outros jogadores.",
+    Text = "Codigos sem confirmacao. O funcionamento dos controles depende do servidor.",
     TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
 }, conteudo)
-secao("SOCIAL - ACOES VISIVEIS SE O JOGO PERMITIR", 775)
-local waveBtn = controle("EMOTE: ACENAR", 804)
-local danceBtn = controle("EMOTE: DANCAR", 845)
-local jumpBtn = controle("PULO INFINITO: DESLIGADO", 886)
-local chatField = make("TextBox", {
-    Position = UDim2.fromOffset(15, 930), Size = UDim2.new(1, -30, 0, 40),
-    BackgroundColor3 = Color3.fromRGB(18, 43, 73), BorderSizePixel = 0,
-    Text = "", PlaceholderText = "Digite sua mensagem para o chat", ClearTextOnFocus = false,
-    TextColor3 = Color3.fromRGB(240, 248, 255), PlaceholderColor3 = Color3.fromRGB(146, 175, 205),
-    TextSize = 12, Font = Enum.Font.Gotham,
-}, conteudo)
-corner(chatField, 8)
-local sendBtn = controle("ENVIAR MENSAGEM AO CHAT", 975)
-local socialStatus = make("TextLabel", {
-    Position = UDim2.fromOffset(15, 1016), Size = UDim2.new(1, -30, 0, 45),
-    BackgroundTransparency = 1, TextWrapped = true, TextSize = 10,
-    Text = "Emotes e movimento dependem das regras do servidor. Chat envia somente ao clicar.",
-    TextColor3 = Color3.fromRGB(166, 197, 228), Font = Enum.Font.Gotham,
-}, conteudo)
-conteudo.CanvasSize = UDim2.fromOffset(0, 1070)
+conteudo.CanvasSize = UDim2.fromOffset(0, 755)
 
 local infJump = false
 jumpBtn.MouseButton1Click:Connect(function()
@@ -314,36 +361,6 @@ local jumpListener = UIS.JumpRequest:Connect(function()
 end)
 gui.Destroying:Connect(function() jumpListener:Disconnect() end)
 
-local function playEmote(name)
-    local char = Players.LocalPlayer.Character
-    local humanoid = char and char:FindFirstChildOfClass("Humanoid")
-    if not humanoid then socialStatus.Text = "Personagem indisponivel."; return end
-    local ok, result = pcall(function() return humanoid:PlayEmote(name) end)
-    socialStatus.Text = ok and result and ("Emote solicitado: " .. name) or "Emote indisponivel neste personagem ou jogo."
-end
-waveBtn.MouseButton1Click:Connect(function() playEmote("wave") end)
-danceBtn.MouseButton1Click:Connect(function() playEmote("dance") end)
-sendBtn.MouseButton1Click:Connect(function()
-    local message = chatField.Text:match("^%s*(.-)%s*$")
-    if message == "" then socialStatus.Text = "Digite uma mensagem primeiro."; return end
-    sendBtn.Active = false
-    local ok, err = pcall(function()
-        local chat = game:GetService("TextChatService")
-        local channels = chat:FindFirstChild("TextChannels")
-        local channel = channels and channels:FindFirstChild("RBXGeneral")
-        assert(channel and channel:IsA("TextChannel"), "Chat geral indisponivel")
-        channel:SendAsync(message)
-    end)
-    sendBtn.Active = true
-    if ok then
-        chatField.Text = ""
-        socialStatus.Text = "Mensagem enviada ao canal geral."
-    else
-        socialStatus.Text = "Nao foi possivel enviar pelo chat geral."
-        warn("[Venoy Hub] Chat:", err)
-    end
-end)
-
 local function copiarCodigo(botao, codigo)
     local ok = type(setclipboard) == "function" and pcall(setclipboard, codigo)
     botao.Text = ok and ("COPIADO: " .. codigo) or ("CODIGO: " .. codigo)
@@ -356,9 +373,9 @@ code2.MouseButton1Click:Connect(function() copiarCodigo(code2, "POWER2XD") end)
 
 local player = Players.LocalPlayer
 local RunService = game:GetService("RunService")
-local flying, speedy, invisible, giant = false, false, false, false
+local flying, speedy = false, false
 local verticalUp, verticalDown = false, false
-local previousSpeed, previousPlatform, scaleSnapshot, transparencySnapshot
+local previousSpeed, previousPlatform
 local flyVelocity
 
 local function current()
@@ -424,67 +441,18 @@ speedBtn.MouseButton1Click:Connect(function()
         speedy = true; speedBtn.Text = "SPEED: LIGADO (32)"
     end
 end)
-invisBtn.MouseButton1Click:Connect(function()
-    local char = current()
-    if not char then return end
-    if invisible then
-        for obj, value in pairs(transparencySnapshot or {}) do
-            if obj.Parent then pcall(function() obj.LocalTransparencyModifier = value end) end
-        end
-        transparencySnapshot = nil; invisible = false
-        invisBtn.Text = "INVISIVEL LOCAL: DESLIGADO"
-    else
-        transparencySnapshot = {}
-        for _, obj in ipairs(char:GetDescendants()) do
-            if obj:IsA("BasePart") then
-                transparencySnapshot[obj] = obj.LocalTransparencyModifier
-                obj.LocalTransparencyModifier = 1
-            end
-        end
-        invisible = true; invisBtn.Text = "INVISIVEL LOCAL: LIGADO"
-    end
-end)
-giantBtn.MouseButton1Click:Connect(function()
-    local _, humanoid = current()
-    if not humanoid then return end
-    if giant then
-        for obj, value in pairs(scaleSnapshot or {}) do
-            if obj.Parent then pcall(function() obj.Value = value end) end
-        end
-        scaleSnapshot = nil; giant = false
-        giantBtn.Text = "GIGANTE LOCAL: DESLIGADO"
-    else
-        local snapshot = {}
-        for _, name in ipairs({"BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale"}) do
-            local value = humanoid:FindFirstChild(name)
-            if value and value:IsA("NumberValue") then snapshot[value] = value.Value end
-        end
-        if not next(snapshot) then giantBtn.Text = "GIGANTE INDISPONIVEL NESTE AVATAR"; return end
-        scaleSnapshot = snapshot
-        for obj, value in pairs(snapshot) do obj.Value = value * 2 end
-        giant = true; giantBtn.Text = "GIGANTE LOCAL: LIGADO"
-    end
-end)
 local characterConnection = player.CharacterAdded:Connect(function()
     stopFly()
-    speedy, invisible, giant = false, false, false
-    previousSpeed, scaleSnapshot, transparencySnapshot = nil, nil, nil
+    speedy = false
+    previousSpeed = nil
     if gui.Parent then
         speedBtn.Text = "SPEED: DESLIGADO (32)"
-        invisBtn.Text = "INVISIVEL LOCAL: DESLIGADO"
-        giantBtn.Text = "GIGANTE LOCAL: DESLIGADO"
     end
 end)
 gui.Destroying:Connect(function()
     stopFly()
     local _, humanoid = current()
     if speedy and humanoid and previousSpeed ~= nil then humanoid.WalkSpeed = previousSpeed end
-    for obj, value in pairs(transparencySnapshot or {}) do
-        if obj.Parent then pcall(function() obj.LocalTransparencyModifier = value end) end
-    end
-    for obj, value in pairs(scaleSnapshot or {}) do
-        if obj.Parent then pcall(function() obj.Value = value end) end
-    end
     flyConnection:Disconnect()
     characterConnection:Disconnect()
 end)
