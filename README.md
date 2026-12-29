@@ -17,6 +17,7 @@ Scripts para Roblox com interfaces práticas, feitos para deixar as experiência
 Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos de bônus quando aparecem na tela.
 
 - Ligue ou desligue o Auto 2x pela interface.
+- Teleporte-se para a malhação ou a loja da sua área usando os pontos locais encontrados no jogo.
 - O painel reúne o Auto 2x e a janela do Auto Farm original.
 - Minimize a janela e use o botão flutuante com o logotipo Venoy para reabri-la; quando o ambiente não suporta imagens locais, o botão mostra a letra **V**.
 - Arraste a janela pela barra superior para mudar sua posição.

@@ -30,8 +30,8 @@ local function make(class, properties, parent)
 end
 
 local window = make("Frame", {
-    Name = "Janela", Size = UDim2.fromOffset(320, 360),
-    Position = UDim2.new(0.5, -160, 0.5, -180),
+    Name = "Janela", Size = UDim2.fromOffset(320, 405),
+    Position = UDim2.new(0.5, -160, 0.5, -202),
     BackgroundColor3 = Color3.fromRGB(12, 22, 42), BorderSizePixel = 0,
 }, gui)
 corner(window, 12)
@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v3",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v4",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -117,6 +117,33 @@ tpTreino.MouseButton1Click:Connect(function()
     end
     task.delay(2, function()
         if tpTreino.Parent then tpTreino.Text = "TELEPORTE: MALHACAO" end
+    end)
+end)
+
+local tpLoja = make("TextButton", {
+    Position = UDim2.fromOffset(15, 315), Size = UDim2.new(1, -30, 0, 38),
+    BackgroundColor3 = Color3.fromRGB(24, 82, 150), BorderSizePixel = 0,
+    Text = "TELEPORTE: LOJA", TextColor3 = Color3.new(1, 1, 1),
+    TextSize = 12, Font = Enum.Font.GothamBold,
+}, window)
+corner(tpLoja, 8)
+
+tpLoja.MouseButton1Click:Connect(function()
+    local props = workspace:FindFirstChild("LocalPlotProps")
+    local shop = props and props:FindFirstChild("FoodShop")
+    local zone = shop and shop:FindFirstChild("ZonePad")
+    local character = Players.LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then
+        tpLoja.Text = "PERSONAGEM INDISPONIVEL"
+    elseif not zone or not zone:IsA("BasePart") then
+        tpLoja.Text = "LOJA NAO ENCONTRADA"
+    else
+        root.CFrame = zone.CFrame * CFrame.new(0, zone.Size.Y / 2 + 3, 0)
+        tpLoja.Text = "TELEPORTADO!"
+    end
+    task.delay(2, function()
+        if tpLoja.Parent then tpLoja.Text = "TELEPORTE: LOJA" end
     end)
 end)
 
