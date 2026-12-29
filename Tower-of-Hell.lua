@@ -77,21 +77,71 @@ local tp = button("CHEGAR AO TOPO")
 local auto = button("AUTO TOPO POR RODADA: DESLIGADO")
 local save = button("SALVAR POSICAO")
 local back = button("VOLTAR A POSICAO SALVA")
+label("AJUDAR UM JOGADOR")
+local selectPlayer = button("JOGADOR: SELECIONAR")
+local gotoPlayer = button("IR ATE O JOGADOR")
+local assistPlayer = button("CARONA: POSICIONAR ABAIXO")
 label("MOVIMENTACAO")
 local fly = button("FLY: DESLIGADO")
+local flySpeedInput = input("Velocidade do Fly (10 a 100)", "55")
 local ascend = button("SEGURAR PARA SUBIR")
 local descend = button("SEGURAR PARA DESCER")
 local jump = button("PULO INFINITO: DESLIGADO")
 local speedInput = input("Velocidade (16 a 100)", "32")
 local speedButton = button("APLICAR VELOCIDADE")
 local resetSpeed = button("RESTAURAR VELOCIDADE")
+local jumpPowerInput = input("Forca do pulo (20 a 150)", "70")
+local applyJumpPower = button("APLICAR FORCA DO PULO")
+local resetJumpPower = button("RESTAURAR FORCA DO PULO")
+local clickTp = button("CTRL + CLIQUE PARA TELEPORTE: DESLIGADO")
 label("VISUAL")
 local bright = button("FULLBRIGHT: DESLIGADO")
+local esp = button("DESTACAR JOGADORES: DESLIGADO")
 
 local function character()
     local char = player.Character
     return char, char and char:FindFirstChildOfClass("Humanoid"), char and char:FindFirstChild("HumanoidRootPart")
 end
+-- Seleciona entre jogadores presentes, sem alterar o personagem deles.
+local selectedPlayer
+local selectionIndex = 0
+selectPlayer.MouseButton1Click:Connect(function()
+    local candidates = {}
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= player then table.insert(candidates, other) end
+    end
+    table.sort(candidates, function(a, b) return a.Name:lower() < b.Name:lower() end)
+    if #candidates == 0 then
+        selectedPlayer = nil; selectPlayer.Text = "JOGADOR: NENHUM DISPONIVEL"; return
+    end
+    selectionIndex = selectionIndex % #candidates + 1
+    selectedPlayer = candidates[selectionIndex]
+    selectPlayer.Text = "JOGADOR: " .. selectedPlayer.Name
+end)
+local function selectedRoot()
+    if not selectedPlayer or selectedPlayer.Parent ~= Players then
+        say("Selecione um jogador presente"); return nil
+    end
+    local c = selectedPlayer.Character
+    local root = c and c:FindFirstChild("HumanoidRootPart")
+    if not root then say("Personagem do jogador indisponivel") end
+    return root
+end
+gotoPlayer.MouseButton1Click:Connect(function()
+    local target = selectedRoot()
+    local _, _, root = character()
+    if target and root then root.CFrame = target.CFrame * CFrame.new(3, 0, 0); say("Voce foi ate " .. selectedPlayer.Name) end
+end)
+assistPlayer.MouseButton1Click:Connect(function()
+    local target = selectedRoot()
+    local _, _, root = character()
+    if target and root then
+        -- Apenas move o proprio personagem. O outro jogador decide se tenta subir.
+        root.CFrame = target.CFrame * CFrame.new(0, -3, 0)
+        say("Peca ao jogador para subir em voce; carona nao garantida")
+    end
+end)
+
 local function finishPart()
     local tower = workspace:FindFirstChild("tower") or workspace:FindFirstChild("Tower")
     if not tower then return nil end
@@ -143,6 +193,8 @@ end)
 
 local flying, infiniteJump, up, down = false, false, false, false
 local flyVelocity, platformBefore, speedBefore
+local flySpeed = 55
+local jumpBefore, useJumpPowerBefore
 local function stopFly()
     flying = false; up = false; down = false
     if flyVelocity then flyVelocity:Destroy(); flyVelocity = nil end
@@ -170,12 +222,18 @@ local function hold(btn, isUp)
     end)
 end
 hold(ascend, true); hold(descend, false)
+flySpeedInput.FocusLost:Connect(function()
+    local n = tonumber(flySpeedInput.Text)
+    if not n then flySpeedInput.Text = tostring(flySpeed); say("Digite uma velocidade de Fly valida"); return end
+    flySpeed = math.clamp(n, 10, 100)
+    flySpeedInput.Text = tostring(flySpeed)
+end)
 local flyConnection = RunService.Heartbeat:Connect(function()
     if not flying then return end
     local _, h, root = character()
     if not h or not root or not flyVelocity or flyVelocity.Parent ~= root then stopFly(); return end
     local vertical = ((up or UIS:IsKeyDown(Enum.KeyCode.Space)) and 1 or 0) - ((down or UIS:IsKeyDown(Enum.KeyCode.LeftControl)) and 1 or 0)
-    flyVelocity.Velocity = h.MoveDirection * 55 + Vector3.new(0, vertical * 45, 0)
+    flyVelocity.Velocity = h.MoveDirection * flySpeed + Vector3.new(0, vertical * flySpeed, 0)
 end)
 jump.MouseButton1Click:Connect(function()
     infiniteJump = not infiniteJump
@@ -199,6 +257,57 @@ end)
 resetSpeed.MouseButton1Click:Connect(function()
     local _, h = character()
     if h and speedBefore ~= nil then h.WalkSpeed = speedBefore; speedBefore = nil; say("Velocidade restaurada") else say("Nenhuma velocidade salva") end
+end)
+applyJumpPower.MouseButton1Click:Connect(function()
+    local _, h = character()
+    local value = tonumber(jumpPowerInput.Text)
+    if not h or not value then say("Personagem ou forca de pulo indisponivel"); return end
+    if jumpBefore == nil then jumpBefore = h.JumpPower; useJumpPowerBefore = h.UseJumpPower end
+    value = math.clamp(value, 20, 150)
+    h.UseJumpPower = true; h.JumpPower = value; jumpPowerInput.Text = tostring(value)
+    say("Forca do pulo solicitada: " .. value)
+end)
+local function restoreJump()
+    local _, h = character()
+    if h and jumpBefore ~= nil then h.JumpPower = jumpBefore; h.UseJumpPower = useJumpPowerBefore end
+    jumpBefore, useJumpPowerBefore = nil, nil
+end
+resetJumpPower.MouseButton1Click:Connect(function() restoreJump(); say("Forca do pulo restaurada") end)
+local clickTpOn = false
+clickTp.MouseButton1Click:Connect(function()
+    clickTpOn = not clickTpOn
+    clickTp.Text = clickTpOn and "CTRL + CLIQUE PARA TELEPORTE: LIGADO" or "CTRL + CLIQUE PARA TELEPORTE: DESLIGADO"
+end)
+local clickConnection = UIS.InputBegan:Connect(function(i, processed)
+    if processed or not clickTpOn or i.UserInputType ~= Enum.UserInputType.MouseButton1
+        or not UIS:IsKeyDown(Enum.KeyCode.LeftControl) then return end
+    local mouse = player:GetMouse()
+    local _, _, root = character()
+    if root and mouse.Target then root.CFrame = CFrame.new(mouse.Hit.Position + Vector3.new(0, 3, 0)) end
+end)
+local espOn = false
+local espFolder = create("Folder", {Name = "VenoyPlayerHighlights"}, gui)
+local function updateEsp()
+    espFolder:ClearAllChildren()
+    if not espOn then return end
+    for _, other in ipairs(Players:GetPlayers()) do
+        if other ~= player and other.Character then
+            create("Highlight", {Name = "PlayerHighlight", Adornee = other.Character,
+                FillColor = Color3.fromRGB(55, 156, 255), FillTransparency = 0.65,
+                OutlineColor = Color3.fromRGB(225, 245, 255), DepthMode = Enum.HighlightDepthMode.AlwaysOnTop}, espFolder)
+        end
+    end
+end
+esp.MouseButton1Click:Connect(function()
+    espOn = not espOn
+    esp.Text = espOn and "DESTACAR JOGADORES: LIGADO" or "DESTACAR JOGADORES: DESLIGADO"
+    updateEsp()
+end)
+task.spawn(function()
+    while gui.Parent do
+        task.wait(3)
+        if espOn then updateEsp() end
+    end
 end)
 local brightOn, lightingBefore = false, nil
 bright.MouseButton1Click:Connect(function()
@@ -227,12 +336,12 @@ local dragConnection = UIS.InputChanged:Connect(function(i)
     end
 end)
 local characterConnection = player.CharacterAdded:Connect(function()
-    stopFly(); speedBefore = nil; lastFinish = nil
+    stopFly(); speedBefore = nil; jumpBefore = nil; useJumpPowerBefore = nil; lastFinish = nil
 end)
 gui.Destroying:Connect(function()
-    alive = false; stopFly()
+    alive = false; stopFly(); restoreJump()
     local _, h = character()
     if h and speedBefore ~= nil then h.WalkSpeed = speedBefore end
     if brightOn then for prop, value in pairs(lightingBefore or {}) do Lighting[prop] = value end end
-    flyConnection:Disconnect(); jumpConnection:Disconnect(); dragConnection:Disconnect(); characterConnection:Disconnect()
+    flyConnection:Disconnect(); jumpConnection:Disconnect(); dragConnection:Disconnect(); characterConnection:Disconnect(); clickConnection:Disconnect()
 end)

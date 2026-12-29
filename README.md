@@ -32,7 +32,7 @@ Uma interface azul para controlar o Auto 2x, que tenta clicar nos pontos roxos d
 
 ### Tower of Hell
 
-[Tower-of-Hell.lua](Tower-of-Hell.lua) traz teleporte ao ponto final, tentativa automática ao encontrar um novo final, Fly, pulo infinito, velocidade ajustável, Fullbright e opções para salvar e retornar à posição. O teleporte usa caminhos públicos como referência: [retpirato/Roblox-Scripts](https://github.com/retpirato/Roblox-Scripts/blob/master/Tower%20Of%20Hell.lua). A estrutura da torre e as validações do jogo podem mudar; chegar ao ponto final não garante a vitória.
+[Tower-of-Hell.lua](Tower-of-Hell.lua) traz teleporte ao ponto final, tentativa automática ao encontrar um novo final, seleção e teleporte até jogador, posicionamento para tentativa de carona, Fly ajustável, pulo infinito, força do pulo e velocidade ajustáveis, Ctrl + clique para teleporte, destaque local de jogadores, Fullbright e opções para salvar e retornar à posição. A carona depende do outro jogador subir no seu personagem e da física do servidor; não move o outro jogador automaticamente. O teleporte usa caminhos públicos como referência: [retpirato/Roblox-Scripts](https://github.com/retpirato/Roblox-Scripts/blob/master/Tower%20Of%20Hell.lua). A estrutura da torre e as validações do jogo podem mudar; chegar ao ponto final não garante a vitória.
 
 ```lua
 loadstring(game:HttpGet("https://raw.githubusercontent.com/paulovenoy/venoyRobloxScripts/main/Tower-of-Hell.lua"))()
