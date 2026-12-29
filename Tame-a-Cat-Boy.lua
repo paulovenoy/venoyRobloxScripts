@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v8",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v9",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -364,15 +364,16 @@ gui.Destroying:Connect(function() jumpListener:Disconnect() end)
 -- Atalhos para itens possuidos: apenas iniciam o modo de construcao.
 -- O jogador continua escolhendo e confirmando a posicao de cada movel.
 secao("DECORACAO - SELECIONE O MOVEL", 755)
-local decorPlantador = controle("PREPARAR PLANTADOR (+7,8%)", 782)
-local decorSakura = controle("PREPARAR SAKURA (+7%)", 823)
+local decorMelhor = controle("PREPARAR MELHOR MOVEL QUE POSSUO", 782)
+local decorPlantador = controle("PREPARAR PLANTADOR (+7,8%)", 823)
+local decorSakura = controle("PREPARAR SAKURA (+7%)", 864)
 local decorInfo = make("TextLabel", {
-    Position = UDim2.fromOffset(15, 866), Size = UDim2.new(1, -30, 0, 65),
+    Position = UDim2.fromOffset(15, 907), Size = UDim2.new(1, -30, 0, 65),
     BackgroundTransparency = 1, TextWrapped = true, TextSize = 11,
     Text = "Abra DECORAR > MOVEIS primeiro. O atalho prepara o item; escolha e confirme a posicao no jogo.",
     TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
 }, conteudo)
-conteudo.CanvasSize = UDim2.fromOffset(0, 945)
+conteudo.CanvasSize = UDim2.fromOffset(0, 985)
 
 local function visivelNaTela(objeto)
     local atual = objeto
@@ -433,6 +434,38 @@ local function prepararDecoracao(nomeInterno)
         warn("[Venoy Hub] Decoracao:", err)
     end
 end
+
+decorMelhor.MouseButton1Click:Connect(function()
+    local decor = playerGui:FindFirstChild("Decor")
+    local menu = decor and decor:FindFirstChild("Menu")
+    local body = menu and menu:FindFirstChild("Body")
+    local lista = body and body:FindFirstChild("List")
+    if not lista then
+        decorInfo.Text = "Abra DECORAR > MOVEIS e tente novamente."
+        return
+    end
+    local melhorNome, melhorBonus = nil, -1
+    for _, item in ipairs(lista:GetChildren()) do
+        local inner = item:FindFirstChild("Inner")
+        local place = inner and inner:FindFirstChild("Place")
+        local tag = inner and inner:FindFirstChild("BonusTag", true)
+        if place and place:IsA("GuiButton") and place.Visible
+            and tag and tag:IsA("TextLabel") then
+            local text = tag.Text:lower():gsub(",", ".")
+            local bonus = tonumber(text:match("%+%s*([%d%.]+)%%"))
+            if bonus and (text:find("money", 1, true) or text:find("dinheiro", 1, true))
+                and bonus > melhorBonus then
+                melhorNome, melhorBonus = item.Name, bonus
+            end
+        end
+    end
+    if not melhorNome then
+        decorInfo.Text = "Nenhum movel possuido com bonus de dinheiro foi encontrado."
+        return
+    end
+    decorInfo.Text = "Melhor encontrado: " .. melhorNome .. " (+" .. melhorBonus .. "%)."
+    prepararDecoracao(melhorNome)
+end)
 
 decorPlantador.MouseButton1Click:Connect(function() prepararDecoracao("FlowerPlanter") end)
 decorSakura.MouseButton1Click:Connect(function() prepararDecoracao("SakuraTree") end)
