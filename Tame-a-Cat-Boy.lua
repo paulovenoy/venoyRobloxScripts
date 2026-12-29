@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v7",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v8",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -235,7 +235,7 @@ local nav = make("Frame", {
 }, window)
 corner(nav, 8)
 local abas = {
-    {"INICIO", 0}, {"PLAYER", 345}, {"CODIGOS", 585},
+    {"INICIO", 0}, {"PLAYER", 345}, {"CODIGOS", 585}, {"DECOR", 755},
 }
 local navButtons = {}
 for i, info in ipairs(abas) do
@@ -360,6 +360,82 @@ local jumpListener = UIS.JumpRequest:Connect(function()
     if humanoid then humanoid:ChangeState(Enum.HumanoidStateType.Jumping) end
 end)
 gui.Destroying:Connect(function() jumpListener:Disconnect() end)
+
+-- Atalhos para itens possuidos: apenas iniciam o modo de construcao.
+-- O jogador continua escolhendo e confirmando a posicao de cada movel.
+secao("DECORACAO - SELECIONE O MOVEL", 755)
+local decorPlantador = controle("PREPARAR PLANTADOR (+7,8%)", 782)
+local decorSakura = controle("PREPARAR SAKURA (+7%)", 823)
+local decorInfo = make("TextLabel", {
+    Position = UDim2.fromOffset(15, 866), Size = UDim2.new(1, -30, 0, 65),
+    BackgroundTransparency = 1, TextWrapped = true, TextSize = 11,
+    Text = "Abra DECORAR > MOVEIS primeiro. O atalho prepara o item; escolha e confirme a posicao no jogo.",
+    TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
+}, conteudo)
+conteudo.CanvasSize = UDim2.fromOffset(0, 945)
+
+local function visivelNaTela(objeto)
+    local atual = objeto
+    while atual and atual ~= playerGui do
+        if atual:IsA("GuiObject") and not atual.Visible then return false end
+        if atual:IsA("ScreenGui") and not atual.Enabled then return false end
+        atual = atual.Parent
+    end
+    return atual == playerGui
+end
+
+local function prepararDecoracao(nomeInterno)
+    local decor = playerGui:FindFirstChild("Decor")
+    local menu = decor and decor:FindFirstChild("Menu")
+    local body = menu and menu:FindFirstChild("Body")
+    local lista = body and body:FindFirstChild("List")
+    local item = lista and lista:FindFirstChild(nomeInterno)
+    local inner = item and item:FindFirstChild("Inner")
+    local place = inner and inner:FindFirstChild("Place")
+    if not lista or not item or not place or not place:IsA("GuiButton") then
+        decorInfo.Text = "Item nao encontrado. Abra DECORAR > MOVEIS e tente novamente."
+        return
+    end
+    if not visivelNaTela(place) then
+        decorInfo.Text = "Botao indisponivel. Confira se voce possui o item e abriu a aba MOVEIS."
+        return
+    end
+    if lista:IsA("ScrollingFrame") then
+        local y = item.AbsolutePosition.Y - lista.AbsolutePosition.Y + lista.CanvasPosition.Y
+        local maxY = math.max(0, lista.AbsoluteCanvasSize.Y - lista.AbsoluteWindowSize.Y)
+        lista.CanvasPosition = Vector2.new(lista.CanvasPosition.X, math.clamp(y, 0, maxY))
+        task.wait(0.15)
+    end
+    if not visivelNaTela(place) or place.AbsoluteSize.X <= 0 or place.AbsoluteSize.Y <= 0 then
+        decorInfo.Text = "O botao nao ficou visivel. Role ate o item e tente de novo."
+        return
+    end
+    local pos, size = place.AbsolutePosition, place.AbsoluteSize
+    local x, y = pos.X + size.X / 2, pos.Y + size.Y / 2
+    local tela = place:FindFirstAncestorOfClass("ScreenGui")
+    if tela and not tela.IgnoreGuiInset then
+        local inset = GuiService:GetGuiInset()
+        x, y = x + inset.X, y + inset.Y
+    end
+    -- Evita que o proprio painel fique sobre o botao durante o clique.
+    local wasVisible = window.Visible
+    window.Visible = false
+    task.wait()
+    local ok, err = pcall(function()
+        VIM:SendMouseButtonEvent(x, y, 0, true, game, 0)
+        VIM:SendMouseButtonEvent(x, y, 0, false, game, 0)
+    end)
+    if window.Parent then window.Visible = wasVisible end
+    if ok then
+        decorInfo.Text = "Clique enviado. Escolha a posicao e confirme no modo de construcao."
+    else
+        decorInfo.Text = "Nao foi possivel clicar. Tente selecionar o item no menu do jogo."
+        warn("[Venoy Hub] Decoracao:", err)
+    end
+end
+
+decorPlantador.MouseButton1Click:Connect(function() prepararDecoracao("FlowerPlanter") end)
+decorSakura.MouseButton1Click:Connect(function() prepararDecoracao("SakuraTree") end)
 
 local function copiarCodigo(botao, codigo)
     local ok = type(setclipboard) == "function" and pcall(setclipboard, codigo)
