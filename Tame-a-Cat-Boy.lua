@@ -30,8 +30,8 @@ local function make(class, properties, parent)
 end
 
 local window = make("Frame", {
-    Name = "Janela", Size = UDim2.fromOffset(320, 310),
-    Position = UDim2.new(0.5, -160, 0.5, -155),
+    Name = "Janela", Size = UDim2.fromOffset(320, 360),
+    Position = UDim2.new(0.5, -160, 0.5, -180),
     BackgroundColor3 = Color3.fromRGB(12, 22, 42), BorderSizePixel = 0,
 }, gui)
 corner(window, 12)
@@ -91,6 +91,34 @@ local estadoFarm = make("TextLabel", {
     TextColor3 = Color3.fromRGB(170, 200, 235), TextSize = 12,
     Font = Enum.Font.Gotham,
 }, painelFarm)
+
+-- LocalPlotProps representa os objetos da area local do jogador.
+local tpTreino = make("TextButton", {
+    Position = UDim2.fromOffset(15, 270), Size = UDim2.new(1, -30, 0, 38),
+    BackgroundColor3 = Color3.fromRGB(24, 82, 150), BorderSizePixel = 0,
+    Text = "TELEPORTE: MALHACAO", TextColor3 = Color3.new(1, 1, 1),
+    TextSize = 12, Font = Enum.Font.GothamBold,
+}, window)
+corner(tpTreino, 8)
+
+tpTreino.MouseButton1Click:Connect(function()
+    local localProps = workspace:FindFirstChild("LocalPlotProps")
+    local trainingArea = localProps and localProps:FindFirstChild("TrainingArea")
+    local trainingSpot = trainingArea and trainingArea:FindFirstChild("TrainingSpot")
+    local character = Players.LocalPlayer.Character
+    local root = character and character:FindFirstChild("HumanoidRootPart")
+    if not root then
+        tpTreino.Text = "PERSONAGEM INDISPONIVEL"
+    elseif not trainingSpot or not trainingSpot:IsA("BasePart") then
+        tpTreino.Text = "MALHACAO NAO ENCONTRADA"
+    else
+        root.CFrame = trainingSpot.CFrame * CFrame.new(0, 3, 5)
+        tpTreino.Text = "TELEPORTADO!"
+    end
+    task.delay(2, function()
+        if tpTreino.Parent then tpTreino.Text = "TELEPORTE: MALHACAO" end
+    end)
+end)
 
 local reopen = make("TextButton", {
     Name = "Reabrir", Size = UDim2.fromOffset(56, 56),
