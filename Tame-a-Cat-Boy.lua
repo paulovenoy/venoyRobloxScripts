@@ -30,8 +30,8 @@ local function make(class, properties, parent)
 end
 
 local window = make("Frame", {
-    Name = "Janela", Size = UDim2.fromOffset(320, 405),
-    Position = UDim2.new(0.5, -160, 0.5, -202),
+    Name = "Janela", Size = UDim2.fromOffset(340, 440),
+    Position = UDim2.new(0.5, -170, 0.5, -220),
     BackgroundColor3 = Color3.fromRGB(12, 22, 42), BorderSizePixel = 0,
 }, gui)
 corner(window, 12)
@@ -46,7 +46,7 @@ corner(header, 12)
 
 make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(14, 0),
-    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v4",
+    Size = UDim2.new(1, -65, 1, 0), Text = "VENOY HUB  |  TAME A CAT BOY  ·  v5",
     TextColor3 = Color3.fromRGB(240, 248, 255), TextSize = 12,
     Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
 }, header)
@@ -57,7 +57,7 @@ local minimize = make("TextButton", {
     TextSize = 22, Font = Enum.Font.GothamBold,
 }, header)
 
-make("TextLabel", {
+local descricao = make("TextLabel", {
     BackgroundTransparency = 1, Position = UDim2.fromOffset(15, 57),
     Size = UDim2.new(1, -30, 0, 22), Text = "Tame a Cat Boy  •  pontos 2x",
     TextColor3 = Color3.fromRGB(170, 200, 235), TextSize = 12,
@@ -189,6 +189,207 @@ end)
 
 local active = true
 local running = true
+
+-- Conteudo rolavel para manter todos os controles acessiveis em telas menores.
+local conteudo = make("ScrollingFrame", {
+    Name = "Conteudo", Position = UDim2.fromOffset(0, 49),
+    Size = UDim2.new(1, 0, 1, -95), BackgroundTransparency = 1,
+    BorderSizePixel = 0, ScrollBarThickness = 4,
+    ScrollBarImageColor3 = Color3.fromRGB(71, 156, 255),
+    CanvasSize = UDim2.fromOffset(0, 880),
+}, window)
+descricao.Parent = conteudo
+descricao.Position = UDim2.fromOffset(15, 4)
+toggle.Parent = conteudo
+toggle.Position = UDim2.fromOffset(15, 32)
+painelFarm.Parent = conteudo
+painelFarm.Position = UDim2.fromOffset(15, 84)
+tpTreino.Parent = conteudo
+tpTreino.Position = UDim2.fromOffset(15, 213)
+tpLoja.Parent = conteudo
+tpLoja.Position = UDim2.fromOffset(15, 258)
+
+local function secao(texto, y)
+    return make("TextLabel", {
+        Position = UDim2.fromOffset(15, y), Size = UDim2.new(1, -30, 0, 24),
+        BackgroundTransparency = 1, Text = texto, TextSize = 12,
+        Font = Enum.Font.GothamBold, TextXAlignment = Enum.TextXAlignment.Left,
+        TextColor3 = Color3.fromRGB(149, 202, 255),
+    }, conteudo)
+end
+local function controle(texto, y)
+    local b = make("TextButton", {
+        Position = UDim2.fromOffset(15, y), Size = UDim2.new(1, -30, 0, 36),
+        BackgroundColor3 = Color3.fromRGB(24, 82, 150), BorderSizePixel = 0,
+        Text = texto, TextColor3 = Color3.new(1, 1, 1),
+        TextSize = 12, Font = Enum.Font.GothamBold,
+    }, conteudo)
+    corner(b, 8)
+    return b
+end
+
+secao("MOVIMENTACAO E VISUAL", 303)
+local flyBtn = controle("FLY: DESLIGADO", 330)
+local subir = controle("SEGURE PARA SUBIR", 371)
+local descer = controle("SEGURE PARA DESCER", 412)
+local speedBtn = controle("SPEED: DESLIGADO (32)", 453)
+local invisBtn = controle("INVISIVEL LOCAL: DESLIGADO", 494)
+local giantBtn = controle("GIGANTE LOCAL: DESLIGADO", 535)
+secao("CODIGOS PARA TESTAR", 580)
+local code1 = controle("COPIAR C4TB0Y", 607)
+local code2 = controle("COPIAR POWER2XD", 648)
+make("TextLabel", {
+    Position = UDim2.fromOffset(15, 690), Size = UDim2.new(1, -30, 0, 70),
+    BackgroundTransparency = 1, TextWrapped = true, TextSize = 11,
+    Text = "Codigos sem confirmacao. Resgate no menu do jogo. Invisibilidade e tamanho sao locais e podem nao aparecer para outros jogadores.",
+    TextColor3 = Color3.fromRGB(170, 200, 235), Font = Enum.Font.Gotham,
+}, conteudo)
+conteudo.CanvasSize = UDim2.fromOffset(0, 770)
+
+local function copiarCodigo(botao, codigo)
+    local ok = type(setclipboard) == "function" and pcall(setclipboard, codigo)
+    botao.Text = ok and ("COPIADO: " .. codigo) or ("CODIGO: " .. codigo)
+    task.delay(2, function()
+        if botao.Parent then botao.Text = "COPIAR " .. codigo end
+    end)
+end
+code1.MouseButton1Click:Connect(function() copiarCodigo(code1, "C4TB0Y") end)
+code2.MouseButton1Click:Connect(function() copiarCodigo(code2, "POWER2XD") end)
+
+local player = Players.LocalPlayer
+local RunService = game:GetService("RunService")
+local flying, speedy, invisible, giant = false, false, false, false
+local verticalUp, verticalDown = false, false
+local previousSpeed, previousPlatform, scaleSnapshot, transparencySnapshot
+local flyVelocity
+
+local function current()
+    local char = player.Character
+    return char, char and char:FindFirstChildOfClass("Humanoid"), char and char:FindFirstChild("HumanoidRootPart")
+end
+local function stopFly()
+    flying = false
+    verticalUp, verticalDown = false, false
+    if flyVelocity then flyVelocity:Destroy(); flyVelocity = nil end
+    local _, humanoid = current()
+    if humanoid and previousPlatform ~= nil then humanoid.PlatformStand = previousPlatform end
+    previousPlatform = nil
+    if flyBtn.Parent then flyBtn.Text = "FLY: DESLIGADO" end
+end
+flyBtn.MouseButton1Click:Connect(function()
+    if flying then stopFly(); return end
+    local _, humanoid, root = current()
+    if not humanoid or not root then flyBtn.Text = "PERSONAGEM INDISPONIVEL"; return end
+    previousPlatform = humanoid.PlatformStand
+    humanoid.PlatformStand = true
+    flyVelocity = Instance.new("BodyVelocity")
+    flyVelocity.Name = "VenoyFlyVelocity"
+    flyVelocity.MaxForce = Vector3.new(1e6, 1e6, 1e6)
+    flyVelocity.Velocity = Vector3.zero
+    flyVelocity.Parent = root
+    flying = true
+    flyBtn.Text = "FLY: LIGADO"
+end)
+local function segurar(botao, isUp)
+    botao.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if isUp then verticalUp = true else verticalDown = true end
+        end
+    end)
+    botao.InputEnded:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            if isUp then verticalUp = false else verticalDown = false end
+        end
+    end)
+end
+segurar(subir, true)
+segurar(descer, false)
+local flyConnection = RunService.Heartbeat:Connect(function()
+    if not flying then return end
+    local _, humanoid, root = current()
+    if not humanoid or not root or not flyVelocity or flyVelocity.Parent ~= root then stopFly(); return end
+    local up = verticalUp or UIS:IsKeyDown(Enum.KeyCode.Space)
+    local down = verticalDown or UIS:IsKeyDown(Enum.KeyCode.LeftControl)
+    local y = (up and 1 or 0) - (down and 1 or 0)
+    flyVelocity.Velocity = humanoid.MoveDirection * 55 + Vector3.new(0, y * 45, 0)
+end)
+speedBtn.MouseButton1Click:Connect(function()
+    local _, humanoid = current()
+    if not humanoid then return end
+    if speedy then
+        if previousSpeed ~= nil then humanoid.WalkSpeed = previousSpeed end
+        speedy = false; previousSpeed = nil
+        speedBtn.Text = "SPEED: DESLIGADO (32)"
+    else
+        previousSpeed = humanoid.WalkSpeed
+        humanoid.WalkSpeed = 32
+        speedy = true; speedBtn.Text = "SPEED: LIGADO (32)"
+    end
+end)
+invisBtn.MouseButton1Click:Connect(function()
+    local char = current()
+    if not char then return end
+    if invisible then
+        for obj, value in pairs(transparencySnapshot or {}) do
+            if obj.Parent then pcall(function() obj.LocalTransparencyModifier = value end) end
+        end
+        transparencySnapshot = nil; invisible = false
+        invisBtn.Text = "INVISIVEL LOCAL: DESLIGADO"
+    else
+        transparencySnapshot = {}
+        for _, obj in ipairs(char:GetDescendants()) do
+            if obj:IsA("BasePart") then
+                transparencySnapshot[obj] = obj.LocalTransparencyModifier
+                obj.LocalTransparencyModifier = 1
+            end
+        end
+        invisible = true; invisBtn.Text = "INVISIVEL LOCAL: LIGADO"
+    end
+end)
+giantBtn.MouseButton1Click:Connect(function()
+    local _, humanoid = current()
+    if not humanoid then return end
+    if giant then
+        for obj, value in pairs(scaleSnapshot or {}) do
+            if obj.Parent then pcall(function() obj.Value = value end) end
+        end
+        scaleSnapshot = nil; giant = false
+        giantBtn.Text = "GIGANTE LOCAL: DESLIGADO"
+    else
+        local snapshot = {}
+        for _, name in ipairs({"BodyHeightScale", "BodyWidthScale", "BodyDepthScale", "HeadScale"}) do
+            local value = humanoid:FindFirstChild(name)
+            if value and value:IsA("NumberValue") then snapshot[value] = value.Value end
+        end
+        if not next(snapshot) then giantBtn.Text = "GIGANTE INDISPONIVEL NESTE AVATAR"; return end
+        scaleSnapshot = snapshot
+        for obj, value in pairs(snapshot) do obj.Value = value * 2 end
+        giant = true; giantBtn.Text = "GIGANTE LOCAL: LIGADO"
+    end
+end)
+local characterConnection = player.CharacterAdded:Connect(function()
+    stopFly()
+    speedy, invisible, giant = false, false, false
+    previousSpeed, scaleSnapshot, transparencySnapshot = nil, nil, nil
+    if gui.Parent then
+        speedBtn.Text = "SPEED: DESLIGADO (32)"
+        invisBtn.Text = "INVISIVEL LOCAL: DESLIGADO"
+        giantBtn.Text = "GIGANTE LOCAL: DESLIGADO"
+    end
+end)
+gui.Destroying:Connect(function()
+    stopFly()
+    local _, humanoid = current()
+    if speedy and humanoid and previousSpeed ~= nil then humanoid.WalkSpeed = previousSpeed end
+    for obj, value in pairs(transparencySnapshot or {}) do
+        if obj.Parent then pcall(function() obj.LocalTransparencyModifier = value end) end
+    end
+    for obj, value in pairs(scaleSnapshot or {}) do
+        if obj.Parent then pcall(function() obj.Value = value end) end
+    end
+    flyConnection:Disconnect()
+    characterConnection:Disconnect()
+end)
 local function refresh()
     toggle.Text = active and "AUTO 2X: LIGADO" or "AUTO 2X: DESLIGADO"
     toggle.BackgroundColor3 = active and Color3.fromRGB(25, 115, 230) or Color3.fromRGB(57, 72, 93)
